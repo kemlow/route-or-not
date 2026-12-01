@@ -1,0 +1,134 @@
+{
+  "encoder": "intfloat/multilingual-e5-small",
+  "encoder_prefix": "query: ",
+  "configs": [
+    "luna-none",
+    "nano-low",
+    "luna-med",
+    "luna-high",
+    "terra-low",
+    "sol-low",
+    "sol-high",
+    "astra-low"
+  ],
+  "config_details": {
+    "luna-none": {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "none",
+      "service_tier": "default"
+    },
+    "nano-low": {
+      "model": "gpt-5-nano",
+      "reasoning_effort": "low",
+      "service_tier": "default"
+    },
+    "luna-med": {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "medium",
+      "service_tier": "default"
+    },
+    "luna-high": {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "high",
+      "service_tier": "default"
+    },
+    "terra-low": {
+      "model": "gpt-6.1-terra",
+      "reasoning_effort": "low",
+      "service_tier": "flex"
+    },
+    "sol-low": {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "low",
+      "service_tier": "flex"
+    },
+    "sol-high": {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "high",
+      "service_tier": "flex"
+    },
+    "astra-low": {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "low",
+      "service_tier": "default"
+    }
+  },
+  "mean_cost_usd": {
+    "luna-none": 6.182403846153856e-05,
+    "nano-low": 0.0002610097307692307,
+    "luna-med": 0.00023775192307692343,
+    "luna-high": 0.0003311996153846164,
+    "terra-low": 0.0007469103846153855,
+    "sol-low": 0.0009085865384615387,
+    "sol-high": 0.0018036442307692274,
+    "astra-low": 0.005264953846153835
+  },
+  "train_accuracy": {
+    "luna-none": 0.7230769230769231,
+    "nano-low": 0.7361538461538462,
+    "luna-med": 0.8534615384615385,
+    "luna-high": 0.8638461538461538,
+    "terra-low": 0.8761538461538462,
+    "sol-low": 0.9019230769230769,
+    "sol-high": 0.9034615384615384,
+    "astra-low": 0.8980769230769231
+  },
+  "chosen_C": {
+    "luna-none": 3,
+    "nano-low": 3,
+    "luna-med": 3,
+    "luna-high": 3,
+    "terra-low": 3,
+    "sol-low": 3,
+    "sol-high": 3,
+    "astra-low": 3
+  },
+  "n_train": 2600,
+  "prices_usd_per_1m": {
+    "gpt-5-nano|default": [
+      0.05,
+      0.005,
+      0.4
+    ],
+    "gpt-5-nano|flex": [
+      0.025,
+      0.0025,
+      0.2
+    ],
+    "gpt-6-luna|default": [
+      0.1,
+      0.01,
+      0.5
+    ],
+    "gpt-6-luna|flex": [
+      0.05,
+      0.005,
+      0.25
+    ],
+    "gpt-6.1-terra|default": [
+      1.0,
+      0.05,
+      5.0
+    ],
+    "gpt-6.1-terra|flex": [
+      0.5,
+      0.025,
+      2.5
+    ],
+    "gpt-6.1-sol|default": [
+      2.0,
+      0.1,
+      10.0
+    ],
+    "gpt-6.1-sol|flex": [
+      1.0,
+      0.05,
+      5.0
+    ],
+    "gpt-6.2-astra|default": [
+      8.0,
+      0.4,
+      40.0
+    ]
+  }
+}
