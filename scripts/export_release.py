@@ -38,6 +38,15 @@ pred = long.pivot(index="id", columns="config", values="pred")
 wide["noise_suspect"] = [
     (a == "mc") and len(set(pred.loc[i, strong])) == 1 and pd.notna(pred.loc[i, strong[0]]) and pred.loc[i, strong[0]] != gld
     for i, a, gld in zip(wide.id, wide.answer_type, wide.gold)]
+dec = []
+for l in (DATA / "decisions" / "luna-decisions.jsonl").open(encoding="utf-8"):
+    r = json.loads(l)
+    a = {x["name"]: x for x in r["answers"]}
+    dec.append(dict(id=r["id"], small_ok=a["small_ok"]["probability"], needs_reasoning=a["needs_reasoning"]["probability"],
+                    flawed=a["flawed"]["probability"], difficulty_score=a["difficulty"]["score"],
+                    difficulty_confidence=a["difficulty"]["confidence"], tier=a["tier"]["choice"],
+                    input_tokens=r["input_tokens"], cost_usd=r["cost_usd"], latency_s=r["latency_s"]))
+pd.DataFrame(dec).to_parquet(REL / "decisions.parquet", index=False)
 wide.to_parquet(REL / "questions.parquet", index=False)
 wide.drop(columns=["prompt"]).to_csv(REL / "questions.csv", index=False)
 print(long.shape, wide.shape, "noise_suspect", int(wide.noise_suspect.sum()))

@@ -64,7 +64,7 @@ numbers, or, for MATH, normalized strings followed by a symbolic check with
 [math-verify](https://github.com/huggingface/Math-Verify). No response hit the output-token limit.
 
 **Budget.** Every request goes through a budget check computed from recorded token usage
-(`scripts/run_models.py`). The whole study cost $28.92 at list prices; the actual bill was about 3% lower.
+(`scripts/run_models.py`). The whole study cost $30.51 at list prices; the actual bill was about 3% lower.
 
 ## Results
 
@@ -150,6 +150,20 @@ is the argument for a small local model. `flawed` weakly picks out the suspected
 
 ![Decisions API vs. local router](figures/standard_price/decisions_vs_local.png)
 
+### How noisy is one sample?
+
+To check how much of a one- or two-point gap is noise, I ran the three luna configs a second time with identical
+settings (`scripts/replicate_eval.py`):
+
+| config | run 1 | run 2 | difference (95% CI) | questions that flip | runs agree | accuracy when they agree / disagree |
+|---|---|---|---|---|---|---|
+| luna-none | 0.723 | 0.740 | −1.7 [−3.0, −0.5] | 10.7% | 77.5% | 0.846 / 0.301 |
+| luna-med | 0.853 | 0.855 | −0.1 [−1.0, +0.7] | 4.8% | 90.9% | 0.883 / 0.559 |
+| luna-high | 0.864 | 0.862 | +0.2 [−0.6, +1.0] | 4.4% | 90.7% | 0.890 / 0.610 |
+
+Even with nothing changed, `luna-none` moved by a significant 1.7 points, so differences of that size between
+configs in this study should not be over-read. Agreement between *different* settings is a better escalation
+signal than asking the same setting twice (0.902 vs. 0.846 accuracy when they agree).
 
 ### The hardest questions
 
@@ -190,6 +204,7 @@ python scripts/router_eval.py
 python scripts/cascade_eval.py
 python scripts/bootstrap_cascade.py
 python scripts/decisions_eval.py
+python scripts/replicate_eval.py
 COST_FIELD=cost_std_usd python scripts/router_eval.py    # same for cascade_eval / decisions_eval
 python scripts/train_router.py
 python scripts/export_release.py
@@ -212,7 +227,7 @@ or `kaggle datasets create -p release` publishes it.
 
 ## Limitations
 
-- One sample per question.
+- One sample per question for the main matrix, and the replicate run shows that matters at the 1-2 point level.
 - The benchmarks are public. Near-perfect AIME scores for small models (0.97 for luna-med) look like memorisation.
 - Only checkable QA. Chat, code and agent traffic look very different, and the routers are trained and tested on the
   same seven sources (random splits), which flatters them if anything.
