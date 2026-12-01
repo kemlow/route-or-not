@@ -5,7 +5,7 @@ Does it pay to route questions between cheap and expensive LLMs? I measured it o
 2,600 questions with checkable answers, and trained a small router that runs on a laptop CPU.
 
 Short answer: not on this kind of traffic. OpenAI's price ladder is already smooth enough that randomly mixing two
-neighbouring models does about as well as every router I tried. There is a lot
+neighbouring models does about as well as every router I tried, including OpenAI's own Decisions API. There is a lot
 of headroom in principle (an oracle reaches higher accuracy at a quarter of the cost), but predicting *which* questions
 a cheap model will miss turned out to be the hard part.
 
@@ -20,7 +20,7 @@ a cheap model will miss turned out to be the hard part.
 | `data/prompts.jsonl` | the 2,600 questions |
 | `data/raw/` | every model response: full text, token counts, latency, cost |
 | `data/graded.jsonl` | grades for every response |
-| `data/judge/` | difficulty ratings from two LLM judges |
+| `data/judge/`, `data/decisions/` | difficulty ratings from two LLM judges and from OpenAI's Decisions API |
 | `scripts/` | the whole pipeline, from building the question set to the plots |
 | `results/`, `figures/` | everything the numbers below come from (`standard_price/` = all calls re-priced at the standard tier) |
 | `tiny_router.py`, `router/` | the router: multilingual-e5-small + one logistic regression per config, ~20 ms per question on CPU |
@@ -64,7 +64,7 @@ numbers, or, for MATH, normalized strings followed by a symbolic check with
 [math-verify](https://github.com/huggingface/Math-Verify). No response hit the output-token limit.
 
 **Budget.** Every request goes through a budget check computed from recorded token usage
-(`scripts/run_models.py`). The whole study cost $28.67 at list prices; the actual bill was about 3% lower.
+(`scripts/run_models.py`). The whole study cost $28.92 at list prices; the actual bill was about 3% lower.
 
 ## Results
 
@@ -120,6 +120,36 @@ Cascades need no training, so I evaluated them on all questions with a paired bo
 The best one is slightly above the hull, but the interval includes zero. At billed prices (sol on flex) all of them
 are significantly below.
 
+### OpenAI's Decisions API
+
+OpenAI, Perplexity and Google all shipped dedicated "decision models" this autumn. OpenAI's
+[Decisions API](https://developers.openai.com/api/docs/guides/decisions) runs on `gpt-6-luna` and only charges for
+input tokens, so I ran it on every question ($0.25 in total, 0.29 s median latency, no refusals). Each request asked
+five things about the question, without showing any answer: `small_ok` (would a small model with no reasoning get it
+right?), `needs_reasoning`, `flawed`, a 5-level `difficulty` score, and a `tier` choice between small-fast,
+small-reasoning, large-fast and large-reasoning (`scripts/run_decisions.py`, `scripts/decisions_eval.py`).
+
+| strategy | AUROC | vs. hull (pts) | cost for 99% of best |
+|---|---|---|---|
+| tiny router (local, free) | 0.732 | −0.44 ± 0.14 | 0.58 |
+| Decisions `small_ok`, zero-shot | 0.661 | | |
+| Decisions `difficulty`, zero-shot | 0.667 | | |
+| Decisions `needs_reasoning`, zero-shot | 0.502 | | |
+| use the `tier` choice directly | | −8.37 ± 0.52 | |
+| threshold on `small_ok` | | −1.45 ± 0.37 | 0.92 |
+| LogReg on the five Decisions outputs | 0.718 | −2.10 ± 0.35 | 0.60 |
+| tiny router + Decisions outputs | 0.764 | −2.15 ± 0.08 | 0.66 |
+| same, if the decision call were free | 0.764 | −0.43 ± 0.15 | 0.62 |
+
+Zero-shot it is worse than the local router at spotting hard questions, and `needs_reasoning` carries no signal at
+all. Used directly, the `tier` choice sends 86% of questions to the smallest model and ends up at 0.774 accuracy,
+eight points below what `luna-med` alone gets for the same money. Its outputs do add information (AUROC 0.732 →
+0.764 when combined with the local features), but one decision call costs $0.10 per 1,000 questions, more than having
+`luna-none` just answer. When the cheapest answer costs six cents, the decision itself has to be nearly free, which
+is the argument for a small local model. `flawed` weakly picks out the suspected label errors below (AUROC 0.64).
+
+![Decisions API vs. local router](figures/standard_price/decisions_vs_local.png)
+
 
 ### The hardest questions
 
@@ -159,7 +189,8 @@ python scripts/grade.py
 python scripts/router_eval.py
 python scripts/cascade_eval.py
 python scripts/bootstrap_cascade.py
-COST_FIELD=cost_std_usd python scripts/router_eval.py    # same for cascade_eval
+python scripts/decisions_eval.py
+COST_FIELD=cost_std_usd python scripts/router_eval.py    # same for cascade_eval / decisions_eval
 python scripts/train_router.py
 python scripts/export_release.py
 pytest tests
@@ -172,6 +203,7 @@ python scripts/build_prompts.py
 python scripts/run_models.py --configs nano-low luna-none luna-med luna-high terra-low sol-low sol-high astra-low --budget 27
 python scripts/run_models.py --configs astra-high --subset hard --budget 29.5
 python scripts/llm_judge.py --judge luna-none --budget 29
+python scripts/run_decisions.py --max-extra 0.5
 python scripts/embed.py
 ```
 
