@@ -1,0 +1,117 @@
+{
+  "judges": {
+    "luna-none": {
+      "invalid_rate": 0.030000000000000027,
+      "mean_auroc": 0.636408445001331,
+      "auroc_per_config": {
+        "luna-none": 0.7037635101113596,
+        "nano-low": 0.658467986123644,
+        "luna-med": 0.6372704784755407,
+        "luna-high": 0.6312067309284839,
+        "terra-low": 0.6216699929183029,
+        "sol-low": 0.6179225352112676,
+        "sol-high": 0.6129305512301464,
+        "astra-low": 0.6080357750119022
+      },
+      "judge_cost_per_1k": 0.024831266846361184
+    },
+    "terra-low": {
+      "invalid_rate": 0.0,
+      "mean_auroc": 0.7410162647652048,
+      "auroc_per_config": {
+        "luna-none": 0.7950716607565012,
+        "nano-low": 0.7891068877170214,
+        "luna-med": 0.7495573305702719,
+        "luna-high": 0.7341677105815234,
+        "terra-low": 0.7439844529635345,
+        "sol-low": 0.7053957105230152,
+        "sol-high": 0.696135848262972,
+        "astra-low": 0.7147105167467981
+      },
+      "judge_cost_per_1k": 0.3441144230769231
+    }
+  },
+  "agreement": {
+    "luna-none+nano-low": {
+      "agree_rate": 0.6223076923076923,
+      "acc_when_agree": 0.8825710754017305,
+      "acc_when_disagree_a": 0.46028513238289204
+    },
+    "luna-none+luna-med": {
+      "agree_rate": 0.7526923076923077,
+      "acc_when_agree": 0.8952478283086357,
+      "acc_when_disagree_a": 0.19906687402799378
+    },
+    "luna-none+luna-high": {
+      "agree_rate": 0.75,
+      "acc_when_agree": 0.9015384615384615,
+      "acc_when_disagree_a": 0.18769230769230769
+    },
+    "nano-low+luna-med": {
+      "agree_rate": 0.6857692307692308,
+      "acc_when_agree": 0.8996074032529445,
+      "acc_when_disagree_a": 0.379436964504284
+    },
+    "nano-low+luna-high": {
+      "agree_rate": 0.69,
+      "acc_when_agree": 0.9007803790412486,
+      "acc_when_disagree_a": 0.369727047146402
+    },
+    "luna-med+luna-high": {
+      "agree_rate": 0.9053846153846153,
+      "acc_when_agree": 0.8912489379779099,
+      "acc_when_disagree_a": 0.491869918699187
+    }
+  },
+  "judge_pairs": {
+    "luna-none": [
+      "luna-high/sol-high",
+      "luna-high/sol-high",
+      "luna-high/sol-high",
+      "luna-high/astra-low",
+      "luna-high/sol-high"
+    ],
+    "terra-low": [
+      "luna-high/sol-high",
+      "luna-high/sol-high",
+      "luna-high/sol-high",
+      "luna-high/sol-high",
+      "luna-high/sol-high"
+    ]
+  },
+  "best_single_per_split": [
+    "sol-low",
+    "sol-high",
+    "sol-high",
+    "sol-high",
+    "sol-high"
+  ],
+  "frontier_hard_subset": {
+    "n": 123,
+    "luna-high": {
+      "acc": 0.7235772357723578,
+      "cost_per_1k": 1.1340796747967479
+    },
+    "sol-low": {
+      "acc": 0.8211382113821138,
+      "cost_per_1k": 2.149373983739837
+    },
+    "sol-high": {
+      "acc": 0.8048780487804879,
+      "cost_per_1k": 4.76908943089431
+    },
+    "astra-low": {
+      "acc": 0.8048780487804879,
+      "cost_per_1k": 11.23759349593496
+    },
+    "astra-high": {
+      "acc": 0.8292682926829268,
+      "cost_per_1k": 22.00832520325203
+    },
+    "by_source_n": {
+      "supergpqa": 58,
+      "math500": 34,
+      "aime": 31
+    }
+  }
+}
