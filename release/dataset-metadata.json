@@ -1,0 +1,8 @@
+{
+  "title": "route-or-not: GPT-6-era LLM routing matrix",
+  "id": "KAGGLE_USERNAME/route-or-not",
+  "subtitle": "2,600 questions x 8 OpenAI model/effort configs, graded, with cost",
+  "description": "See README.md in this dataset and https://github.com/kemlow/route-or-not",
+  "licenses": [{"name": "other"}],
+  "keywords": ["nlp", "large language models", "benchmark"]
+}

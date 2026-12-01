@@ -1,0 +1,203 @@
+# route-or-not
+
+Does it pay to route questions between cheap and expensive LLMs? I measured it on OpenAI's current lineup
+(`gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6.2-astra` and `gpt-5-nano`, at different reasoning efforts) using
+2,600 questions with checkable answers, and trained a small router that runs on a laptop CPU.
+
+Short answer: not on this kind of traffic. OpenAI's price ladder is already smooth enough that randomly mixing two
+neighbouring models does about as well as every router I tried. There is a lot
+of headroom in principle (an oracle reaches higher accuracy at a quarter of the cost), but predicting *which* questions
+a cheap model will miss turned out to be the hard part.
+
+[中文说明](README_zh.md)
+
+![routing strategies vs. cost](figures/standard_price/strategies.png)
+
+## What's in the repo
+
+| path | |
+|---|---|
+| `data/prompts.jsonl` | the 2,600 questions |
+| `data/raw/` | every model response: full text, token counts, latency, cost |
+| `data/graded.jsonl` | grades for every response |
+| `data/judge/` | difficulty ratings from two LLM judges |
+| `scripts/` | the whole pipeline, from building the question set to the plots |
+| `results/`, `figures/` | everything the numbers below come from (`standard_price/` = all calls re-priced at the standard tier) |
+| `tiny_router.py`, `router/` | the router: multilingual-e5-small + one logistic regression per config, ~20 ms per question on CPU |
+| `release/` | the same data as parquet/csv, for Hugging Face and Kaggle |
+
+## Setup
+
+**Questions.** A fixed random mix (seed 0) chosen to cover easy to very hard, English and Chinese:
+
+| source | n | answer | notes |
+|---|---|---|---|
+| GSM8K | 250 | number | grade-school math |
+| ARC-Challenge | 150 | multiple choice (4) | science QA |
+| C-Eval (val) | 400 | multiple choice (4) | Chinese exams, 52 subjects |
+| MMLU-Pro | 700 | multiple choice (10) | 50 per category |
+| SuperGPQA | 510 | multiple choice (up to 10) | stratified by its easy / middle / hard label |
+| MATH-500 | 500 | expression | levels 1 to 5 |
+| AIME 2022-2024 | 90 | number | |
+
+**Configs.** Responses API, default sampling, one sample per question, the same instruction for every model
+("...finish with a final line `ANSWER: X`"). All runs on 2026-12-01.
+
+| config | model | reasoning | accuracy | $ / 1k questions (standard price) | mean output tokens |
+|---|---|---|---|---|---|
+| luna-none | gpt-6-luna | none | 0.723 | 0.06 | 88 |
+| luna-med | gpt-6-luna | medium | 0.853 | 0.24 | 440 |
+| nano-low | gpt-5-nano | low | 0.736 | 0.26 | 630 |
+| luna-high | gpt-6-luna | high | 0.864 | 0.33 | 627 |
+| terra-low | gpt-6.1-terra | low | 0.876 | 0.82 | 129 |
+| sol-low | gpt-6.1-sol | low | 0.902 | 1.82 | 146 |
+| sol-high | gpt-6.1-sol | high | 0.903 | 3.61 | 325 |
+| astra-low | gpt-6.2-astra | low | 0.898 | 5.27 | 96 |
+
+Prices are from OpenAI's pricing page on 2026-12-01 (`scripts/config.py`). terra and sol were requested on the flex
+tier (half price), but flex capacity came and went: sol got it every time, terra only 19% of the time. To keep the
+comparison fair, the tables below re-price every call at the standard tier. The billed-cost versions are in
+`results/` and lead to the same conclusions.
+
+**Grading** (`scripts/grade.py`) uses no LLM judge. It reads the last `ANSWER:` line, then compares option letters,
+numbers, or, for MATH, normalized strings followed by a symbolic check with
+[math-verify](https://github.com/huggingface/Math-Verify). No response hit the output-token limit.
+
+**Budget.** Every request goes through a budget check computed from recorded token usage
+(`scripts/run_models.py`). The whole study cost $28.67 at list prices; the actual bill was about 3% lower.
+
+## Results
+
+### The cheap end is very good
+
+`luna` with medium reasoning gets 0.853 for $0.24 per 1,000 questions. Going all the way to `sol` buys five more
+points for 7.6x the price, and the most expensive config (`astra-low`) is not more accurate than `sol-low`. On 60% of
+the questions *every* config is right; on 6% none is. So routing is only about the remaining third.
+
+![accuracy by benchmark](figures/accuracy_by_source.png)
+
+### Routers vs. mixing two models
+
+Every learned strategy is evaluated on 5 stratified 75/25 splits, with hyper-parameters picked by 5-fold CV inside
+the training part. A router predicts P(correct) for each config and picks `argmax P - λ·cost`; sweeping λ gives a
+cost/accuracy curve. The baseline that matters is the **hull**: the best you can do by sending a random fraction of
+traffic to one config and the rest to another. A router is only useful if its curve sits above the hull.
+
+Two numbers per strategy: the average distance to the hull over the cost range (accuracy points, mean ± std over
+splits), and the cost needed to reach 99% of the best single config's accuracy, relative to that config's cost.
+
+| strategy | sees | AUROC | vs. hull (pts) | cost for 99% of best |
+|---|---|---|---|---|
+| hull (random mix of two configs) | nothing | | 0 | 0.50 |
+| prior (always the same choice for a given λ) | nothing | | −2.50 ± 0.28 | 0.62 |
+| **tiny router** (e5-small + LogReg, the one in `router/`) | question | 0.732 | −0.44 ± 0.14 | 0.58 |
+| kNN on e5-small | question | 0.720 | −0.35 ± 0.19 | 0.58 |
+| LogReg on `text-embedding-3-small` | question | 0.748 | −0.43 ± 0.18 | 0.57 |
+| source prior (knows which benchmark) | benchmark name | 0.764 | −0.41 ± 0.22 | 0.33 |
+| LLM judge, `luna` rates difficulty 1-10 | question | 0.636 | −1.18 ± 0.54 | 0.85 (4/5 splits) |
+| LLM judge, `terra` rates difficulty 1-10 | question | 0.741 | −1.62 ± 0.51 | 0.97 |
+| learned cascade: run luna-none + luna-med, then LogReg | question + 2 answers | | −0.30 ± 0.14 | 0.55 |
+
+AUROC is how well the strategy's scores separate right from wrong answers, averaged over configs. The text signal is
+real but weak: a 100M-parameter local model (0.732) is about as good as asking `terra` (0.741), and simply knowing
+which benchmark a question came from beats both. None of it is strong enough to get above the hull.
+
+### Cascades
+
+A cascade runs two cheap configs first and accepts their answer if they agree, otherwise it escalates. Agreement is a
+genuinely strong signal: `luna-none` and `luna-high` agree on 75% of questions and are then right 90.2% of the time
+(as good as `sol-low`), while on the other 25% `luna-none` is right only 18.8% of the time.
+
+Cascades need no training, so I evaluated them on all questions with a paired bootstrap (2,000 resamples,
+`scripts/bootstrap_cascade.py`):
+
+| cascade | accuracy | $ / 1k | vs. hull at the same cost (pts), 95% CI |
+|---|---|---|---|
+| luna-med + luna-high → sol-low | 0.880 | 0.82 | +0.26 [−0.40, +0.78] |
+| luna-med + luna-high → terra-low | 0.873 | 0.69 | −0.08 [−0.60, +0.40] |
+| luna-none + luna-med → sol-low | 0.881 | 1.08 | −0.32 [−0.99, +0.28] |
+
+The best one is slightly above the hull, but the interval includes zero. At billed prices (sol on flex) all of them
+are significantly below.
+
+
+### The hardest questions
+
+On 123 random questions from the hard end (AIME, MATH level 5, SuperGPQA hard), `astra` with high reasoning reached
+0.829 at $22 per 1,000 questions, against 0.821 for `sol-low` at $2.15. Ten times the price for a difference well
+within noise. (This run was cut short by the budget guard; the 123 are a random subset because the question file is
+shuffled.)
+
+### Label noise
+
+On 145 questions (5.6%, mostly SuperGPQA and MMLU-Pro) the four strongest configs all pick the same option and it is
+not the gold one. Looking at a few by hand, the gold labels are often simply wrong (one asks for a film's director and
+none of the options is correct). They are flagged as `noise_suspect` in the release files rather than removed, and
+cap realistic accuracy at around 0.94.
+
+## Using the router
+
+```bash
+pip install -r requirements.txt
+python tiny_router.py 'Let $p(x)$ be a monic polynomial of degree 4 such that p(1)=17, p(2)=34, p(3)=51. Find p(0)+p(4).' --lam 300
+```
+```json
+{"config": "luna-med", "model": "gpt-6-luna", "reasoning_effort": "medium", "p_correct": 0.965, ...}
+```
+
+`--lam` is how much accuracy (0-1) you would give up to save $1 per question; 0 means always maximise accuracy.
+Given the results above, treat it as a difficulty estimator for benchmark-style questions rather than a money saver,
+and don't expect it to transfer to chat or coding traffic.
+
+## Reproducing
+
+Everything after the API calls runs from the committed data, no key needed:
+
+```bash
+pip install -r requirements.txt
+python scripts/grade.py
+python scripts/router_eval.py
+python scripts/cascade_eval.py
+python scripts/bootstrap_cascade.py
+COST_FIELD=cost_std_usd python scripts/router_eval.py    # same for cascade_eval
+python scripts/train_router.py
+python scripts/export_release.py
+pytest tests
+```
+
+To collect new responses (`OPENAI_API_KEY` set; `--budget` is a hard cap on total spend):
+
+```bash
+python scripts/build_prompts.py
+python scripts/run_models.py --configs nano-low luna-none luna-med luna-high terra-low sol-low sol-high astra-low --budget 27
+python scripts/run_models.py --configs astra-high --subset hard --budget 29.5
+python scripts/llm_judge.py --judge luna-none --budget 29
+python scripts/embed.py
+```
+
+`release/` holds a Hugging Face dataset card and Kaggle metadata; `hf upload <user>/route-or-not release . --repo-type dataset`
+or `kaggle datasets create -p release` publishes it.
+
+## Limitations
+
+- One sample per question.
+- The benchmarks are public. Near-perfect AIME scores for small models (0.97 for luna-med) look like memorisation.
+- Only checkable QA. Chat, code and agent traffic look very different, and the routers are trained and tested on the
+  same seven sources (random splits), which flatters them if anything.
+- One prompt template for all models. `low` reasoning on the larger models produced very short reasoning
+  (about 100-150 output tokens).
+- Model aliases like `gpt-6-luna` can change behind the same name; prices are as of 2026-12-01.
+- The hull is built from test-split results, which slightly favours the hull.
+
+## License
+
+Code is MIT. The annotations I produced (responses, grades, costs, ratings, router weights) are CC BY 4.0. The
+questions keep their original licenses: MMLU-Pro (MIT), SuperGPQA (ODC-BY), MATH-500 (MIT, from MATH), GSM8K (MIT),
+AI-MO AIME validation (Apache-2.0), ARC (CC BY-SA 4.0) and C-Eval (CC BY-NC-SA 4.0, non-commercial). Filter on
+`source` if you need a commercially usable subset.
+
+## Related work
+
+RouterBench ([arXiv:2403.12031](https://arxiv.org/abs/2403.12031)) and LLMRouterBench
+([arXiv:2601.07206](https://arxiv.org/abs/2601.07206)), whose main finding (most routers don't beat a good single model)
+this repeats on newer models; RouteLLM; RouterArena; FrugalGPT-style cascades.
