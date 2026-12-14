@@ -9,7 +9,7 @@ neighbouring models does about as well as every router I tried, including OpenAI
 of headroom in principle (an oracle reaches higher accuracy at a quarter of the cost), but predicting *which* questions
 a cheap model will miss turned out to be the hard part.
 
-[中文说明](README_zh.md)
+[中文说明](README_zh.md) · [dataset on Hugging Face](https://huggingface.co/datasets/kemlow/route-or-not)
 
 ![routing strategies vs. cost](figures/standard_price/strategies.png)
 
@@ -24,7 +24,7 @@ a cheap model will miss turned out to be the hard part.
 | `scripts/` | the whole pipeline, from building the question set to the plots |
 | `results/`, `figures/` | everything the numbers below come from (`standard_price/` = all calls re-priced at the standard tier) |
 | `tiny_router.py`, `router/` | the router: multilingual-e5-small + one logistic regression per config, ~20 ms per question on CPU |
-| `release/` | the same data as parquet/csv, for Hugging Face and Kaggle |
+| `release/` | the same data as parquet/csv, also on [Hugging Face](https://huggingface.co/datasets/kemlow/route-or-not) |
 
 ## Setup
 
@@ -222,8 +222,7 @@ python scripts/run_decisions.py --max-extra 0.5
 python scripts/embed.py
 ```
 
-`release/` holds a Hugging Face dataset card and Kaggle metadata; `hf upload <user>/route-or-not release . --repo-type dataset`
-or `kaggle datasets create -p release` publishes it.
+`python scripts/export_release.py` rebuilds `release/`, which is what the Hugging Face dataset contains.
 
 ## Limitations
 

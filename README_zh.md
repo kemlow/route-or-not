@@ -1,6 +1,6 @@
 # route-or-not（中文说明）
 
-[English](README.md)（完整的表格、方法和局限性以英文版为准）
+[English](README.md)（完整的表格、方法和局限性以英文版为准）· [Hugging Face 数据集](https://huggingface.co/datasets/kemlow/route-or-not)
 
 在便宜模型和贵模型之间做"路由"，到底能不能省钱？我用 OpenAI 现在的一整排模型（`gpt-5-nano`、`gpt-6-luna`、
 `gpt-6.1-terra`、`gpt-6.1-sol`、`gpt-6.2-astra`，以及不同的推理强度）在 2600 道有标准答案的题上实测了一遍，

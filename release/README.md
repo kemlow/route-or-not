@@ -34,6 +34,13 @@ Graded responses of 8 OpenAI model / reasoning-effort configurations on 2,600 qu
 with full output text, token usage, latency and cost. Built to study LLM routing, cascades and "decision models".
 Code, analysis and a local 20 ms router: https://github.com/kemlow/route-or-not
 
+```python
+from datasets import load_dataset
+
+questions = load_dataset("kemlow/route-or-not", "questions", split="train")
+responses = load_dataset("kemlow/route-or-not", "responses", split="train")
+```
+
 ## Files
 
 * `questions.parquet` (2,600 rows, wide): question, gold answer, source, category, difficulty, language, plus
@@ -78,4 +85,4 @@ Our annotations (responses, grades, costs, ratings) are CC BY 4.0. Filter on `so
 
 ## Caveats
 
-One sample per question; public benchmarks may be contaminated (AIME 2022–2024); ~5.6% suspected label noise is flagged, not removed.
+One sample per question (two for the luna configs); public benchmarks may be contaminated (AIME 2022–2024); ~5.6% suspected label noise is flagged, not removed.
