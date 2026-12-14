@@ -24,6 +24,8 @@ configs:
   data_files: questions.parquet
 - config_name: responses
   data_files: responses.parquet
+- config_name: decisions
+  data_files: decisions.parquet
 ---
 
 # route-or-not: a 2,600 × 8 LLM routing matrix (OpenAI GPT-6 generation, Dec 2026)
@@ -37,10 +39,14 @@ Code, analysis and a local 20 ms router: https://github.com/kemlow/route-or-not
 * `questions.parquet` (2,600 rows, wide): question, gold answer, source, category, difficulty, language, plus
   `correct__<config>`, `cost_std__<config>` (USD at standard price), `judge_difficulty__{luna-none,terra-low}` (LLM difficulty
   ratings 1–10, null = invalid) and `noise_suspect` (all strong configs agree on the same non-gold option).
-* `responses.parquet` (20,923 rows, long): one row per (question, config): `output_text`, `pred`, `correct`, `input_tokens`,
+* `responses.parquet` (28,723 rows, long): one row per (question, config): `output_text`, `pred`, `correct`, `input_tokens`,
   `cached_tokens`, `output_tokens`, `reasoning_tokens`, `cost_billed_usd`, `cost_standard_usd`, `latency_s`, `tier_used`,
   `model_snapshot`, `created_at`. Includes 123 `astra-high` rows on a random hard subset.
 * `questions.csv`: `questions.parquet` without the prompt text.
+* `decisions.parquet`: OpenAI Decisions API (`gpt-6-luna`) answers per question: `small_ok`, `needs_reasoning`, `flawed`
+  (probabilities), `difficulty` (score 0–4), `tier` (choice).
+* `responses.parquet` also has `luna-none-r2`, `luna-med-r2` and `luna-high-r2`: a second sample of the luna configs with
+  identical settings, for measuring run-to-run noise.
 
 ## Configs
 

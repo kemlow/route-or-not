@@ -32,6 +32,10 @@ CONFIGS = {
     "sol-high":   dict(model="gpt-6.1-sol",   effort="high",   tier="flex",    max_out=32000),
     # frontier ceiling, run only on the HARD subset (see run_models.py --subset hard)
     "astra-high": dict(model="gpt-6.2-astra", effort="high",   tier="default", max_out=32000),
+    # second independent samples (same settings) to measure run-to-run noise / self-consistency
+    "luna-none-r2": dict(model="gpt-6-luna",  effort="none",   tier="default", max_out=8000),
+    "luna-med-r2":  dict(model="gpt-6-luna",  effort="medium", tier="default", max_out=16000),
+    "luna-high-r2": dict(model="gpt-6-luna",  effort="high",   tier="default", max_out=32000),
 }
 
 def is_hard(p):
